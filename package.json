@@ -19,6 +19,9 @@
       "context": "browser"
     }
   },
+  "@parcel/resolver-default": {
+    "packageExports": true
+  },
   "homepage": ".",
   "scripts": {
     "build": "dotenv -- node ./run-parcel.js build build",
@@ -111,6 +114,7 @@
     "@luma.gl/webgl": "~9.1.10",
     "@luma.gl/constants": "~9.1.10",
     "@luma.gl/shadertools": "~9.1.10",
-    "@luma.gl/gltf": "~9.1.10"
+    "@luma.gl/gltf": "~9.1.10",
+    "@lezer/lr": "1.4.13"
   }
 }
