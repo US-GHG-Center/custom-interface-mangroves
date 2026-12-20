@@ -3,6 +3,7 @@ import { ZOOM_THRESHOLD } from '../utils/constants';
 import { CACHE_TTL, setCache, getCache } from '../utils/index';
 import { TileLayer } from '@deck.gl/geo-layers';
 import { BitmapLayer } from '@deck.gl/layers';
+import { GL } from '@luma.gl/constants';
 import { useConfig } from '../../../context/configContext';
 
 const RASTER_LAYER_ID = 'mangrove-cog-dynamic';
@@ -27,6 +28,9 @@ async function fetchTileUrl(selectedAsset, COLLECTION_NAME, RASTER_ENDPOINT) {
           },
         }),
       });
+      if (!registerResp.ok) {
+        throw new Error(`Failed to register search: ${registerResp.statusText}`);
+      }
       registerData = await registerResp.json();
       setCache(registerKey, registerData, CACHE_TTL);
     }
@@ -44,6 +48,9 @@ async function fetchTileUrl(selectedAsset, COLLECTION_NAME, RASTER_ENDPOINT) {
     let tilejsonData = getCache(tilejsonUrl);
     if (!tilejsonData) {
       const tilejsonResp = await fetch(tilejsonUrl);
+      if (!tilejsonResp.ok) {
+        throw new Error(`Failed to fetch tilejson: ${tilejsonResp.statusText}`);
+      }
       tilejsonData = await tilejsonResp.json();
       setCache(tilejsonUrl, tilejsonData, CACHE_TTL);
     }
@@ -56,9 +63,8 @@ async function fetchTileUrl(selectedAsset, COLLECTION_NAME, RASTER_ENDPOINT) {
     return false;
   }
 }
-export function useDeckRasterLayer({ collectionId, selectedAsset }) {
+export function useDeckRasterLayer({ collectionId, selectedAsset, showRaster }) {
   const { config } = useConfig();
-
   const COLLECTION_NAME = collectionId;
   const RASTER_ENDPOINT = config.rasterApiUrl;
   const [rasterLayer, setRasterLayer] = useState(null);
@@ -82,14 +88,24 @@ export function useDeckRasterLayer({ collectionId, selectedAsset }) {
             const tileLayer = new TileLayer({
               id: RASTER_LAYER_ID,
               data: tileUrl,
-              minZoom: ZOOM_THRESHOLD - 1,
+              // this will fetch tiles if the minZoom Level is reached
+              // this is prefetching the tiles for faster tile loading effect
+              minZoom: ZOOM_THRESHOLD - 2,
               maxZoom: 18,
+              // this will make the raster level visible only after it is enabled 
+              visible: showRaster,
               tileSize: 256,
               opacity: 1,
               pickable: false,
               maxRequests: 8,
               onTileError: (error) => {
                 console.log('Error occurred', error);
+              },
+              loadOptions: {
+                image: {
+                  type: 'image',
+                  premultiplyAlpha: false
+                }
               },
               renderSubLayers: (props) => {
                 try {
@@ -101,6 +117,12 @@ export function useDeckRasterLayer({ collectionId, selectedAsset }) {
                     data: null,
                     image: props.data,
                     bounds: [west, south, east, north],
+                    textureParameters: {
+                      [GL.TEXTURE_WRAP_S]: GL.CLAMP_TO_EDGE,
+                      [GL.TEXTURE_WRAP_T]: GL.CLAMP_TO_EDGE,
+                      [GL.TEXTURE_MIN_FILTER]: GL.LINEAR,
+                      [GL.TEXTURE_MAG_FILTER]: GL.LINEAR
+                    },
                     colorDomain: [0, 255],
                     colorRange: [
                       [0, 0, 0, 0],
@@ -124,7 +146,7 @@ export function useDeckRasterLayer({ collectionId, selectedAsset }) {
     }
 
     init();
-  }, [selectedAsset, collectionId]);
+  }, [selectedAsset, collectionId, showRaster]);
 
   return { rasterLayer };
 }

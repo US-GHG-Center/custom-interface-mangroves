@@ -29,9 +29,9 @@ jobs:
 
       - name: Read Node.js version from .nvmrc
         id: nvm
-        run: echo "::set-output name=NODE_VERSION::$(cat .nvmrc)"
+        run: echo "NODE_VERSION=$(cat .nvmrc)" >> $GITHUB_OUTPUT
 
-      - uses: actions/setup-node@v3
+      - uses: actions/setup-node@v4
         with:
           node-version: ${{ steps.nvm.outputs.NODE_VERSION }}
 
@@ -77,7 +77,7 @@ jobs:
           DEPLOYMENT_BUCKET: ${{ vars.DEPLOYMENT_BUCKET }}
           DEPLOYMENT_REGION: ${{vars.DEPLOYMENT_REGION}}
         run: |
-          yarn
+          yarn install --frozen-lockfile
           CI=false  yarn build
           aws s3 sync build/ s3://$DEPLOYMENT_BUCKET$PUBLIC_URL
           COMMENT+="- 🛰️ PR Preview: ${{ vars.PREVIEW_WEB_DISTRIBUTION_URL }}$PUBLIC_URL \n \n"
