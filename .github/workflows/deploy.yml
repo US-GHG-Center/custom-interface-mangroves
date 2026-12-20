@@ -78,7 +78,7 @@ jobs:
           CF_DISTRIBUTION_ID: ${{secrets.CF_DISTRIBUTION_ID}}
           DEPLOYMENT_ROLE_ARN: ${{secrets.DEPLOYMENT_ROLE_ARN}}
         run: |
-          yarn
+          yarn install --frozen-lockfile
           CI=false yarn build
       - name: Upload dist folder
         uses: actions/upload-artifact@v4
